@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- задняя карточка -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M44,26h24a4,4 0 0 1 4,4v40a4,4 0 0 1 -4,4h-24a4,4 0 0 1 -4,-4v-40a4,4 0 0 1 4,-4z" />
+    <!-- передняя карточка-постер -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,32h28a4,4 0 0 1 4,4v42a4,4 0 0 1 -4,4h-28a4,4 0 0 1 -4,-4v-42a4,4 0 0 1 4,-4z" />
+    <!-- кнопка play -->
+    <path
+        android:fillColor="#FF5B4BD6"
+        android:pathData="M46,48l14,10l-14,10z" />
+    <!-- акцентный бирюзовый кружок -->
+    <path
+        android:fillColor="#FF5DD6C0"
+        android:pathData="M64,36m-3.5,0a3.5,3.5 0 1,1 7,0a3.5,3.5 0 1,1 -7,0" />
+</vector>
