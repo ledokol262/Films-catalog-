@@ -88,7 +88,7 @@ object Shiki {
         (0 until arr.length()).mapNotNull { i ->
             val m = arr.optJSONObject(i) ?: return@mapNotNull null
             val name = m.jstr("name")
-            val ru = m.jstr("russian")
+            val ru = m.jstr(Lang.shiki)
             if (name.isBlank() && ru.isBlank()) return@mapNotNull null
             val img = m.optJSONObject("image")?.jstr("original") ?: ""
             val score = m.jstr("score").toDoubleOrNull()
@@ -144,7 +144,7 @@ object Shiki {
             val isManga = o.optJSONObject("manga") != null
             val m = o.optJSONObject("anime") ?: o.optJSONObject("manga") ?: continue
             val sid = m.optInt("id")
-            val name = m.jstr("russian").ifBlank { m.jstr("name") }.replace("\t", " ").replace("\n", " ")
+            val name = m.jstr(Lang.shiki).ifBlank { m.jstr("name") }.replace("\t", " ").replace("\n", " ")
             if (sid == 0 || name.isBlank()) continue
             val img = m.optJSONObject("image")?.jstr("original") ?: ""
             val year = (m.jstr("aired_on").ifBlank { m.jstr("released_on") }).take(4).toIntOrNull()
@@ -175,7 +175,7 @@ object Shiki {
             val o = JSONObject(httpCall("$b/api/${if (manga) "mangas" else "animes"}/${parts[2]}"))
             val ga = o.optJSONArray("genres")
             val genres = if (ga == null) item.genres else
-                (0 until ga.length()).map { ga.getJSONObject(it).jstr("russian").ifBlank { ga.getJSONObject(it).jstr("name") } }
+                (0 until ga.length()).map { ga.getJSONObject(it).jstr(Lang.shiki).ifBlank { ga.getJSONObject(it).jstr("name") } }
                     .filter { it.isNotBlank() }.joinToString(", ")
             val eps = if (manga) o.jint("chapters") else o.jint("episodes")
             item.copy(
@@ -276,7 +276,7 @@ object Api {
 
     private fun tmdbSearch(q: String, key: String): List<Item> {
         need(key)
-        return tmdbList("$TMDB/search/multi?api_key=${enc(key)}&language=ru-RU&query=${enc(q)}", null)
+        return tmdbList("$TMDB/search/multi?api_key=${enc(key)}&language=${Lang.tmdb}&query=${enc(q)}", null)
     }
 
     private fun animeSearch(q: String): List<Item> {
@@ -347,18 +347,18 @@ object Api {
                 "book", "other" -> emptyList()
                 "movie" -> {
                     need(key)
-                    tmdbList("$TMDB/trending/movie/week?api_key=${enc(key)}&language=ru-RU", "movie")
+                    tmdbList("$TMDB/trending/movie/week?api_key=${enc(key)}&language=${Lang.tmdb}", "movie")
                 }
                 "tv" -> {
                     need(key)
-                    tmdbList("$TMDB/trending/tv/week?api_key=${enc(key)}&language=ru-RU", "tv")
+                    tmdbList("$TMDB/trending/tv/week?api_key=${enc(key)}&language=${Lang.tmdb}", "tv")
                 }
                 else -> {
                     val a = try { animeSearch("").take(6) } catch (e: Exception) { emptyList() }
                     if (key.isBlank()) {
                         if (a.isEmpty()) need(key)
                         a
-                    } else tmdbList("$TMDB/trending/all/week?api_key=${enc(key)}&language=ru-RU", null) + a
+                    } else tmdbList("$TMDB/trending/all/week?api_key=${enc(key)}&language=${Lang.tmdb}", null) + a
                 }
             }
         }
@@ -372,15 +372,15 @@ object Api {
         val k = enc(key)
         val defs: List<Pair<String, () -> List<Item>>> = when (cat) {
             "movie" -> listOf(
-                "Сейчас в кино" to { tmdbList("$TMDB/movie/now_playing?api_key=$k&language=ru-RU&region=RU", "movie") },
-                "Скоро в кино" to { tmdbList("$TMDB/movie/upcoming?api_key=$k&language=ru-RU&region=RU", "movie") },
-                "Популярное сегодня" to { tmdbList("$TMDB/trending/movie/day?api_key=$k&language=ru-RU", "movie") },
-                "В тренде недели" to { tmdbList("$TMDB/trending/movie/week?api_key=$k&language=ru-RU", "movie") }
+                "Сейчас в кино" to { tmdbList("$TMDB/movie/now_playing?api_key=$k&language=${Lang.tmdb}&region=RU", "movie") },
+                "Скоро в кино" to { tmdbList("$TMDB/movie/upcoming?api_key=$k&language=${Lang.tmdb}&region=RU", "movie") },
+                "Популярное сегодня" to { tmdbList("$TMDB/trending/movie/day?api_key=$k&language=${Lang.tmdb}", "movie") },
+                "В тренде недели" to { tmdbList("$TMDB/trending/movie/week?api_key=$k&language=${Lang.tmdb}", "movie") }
             )
             "tv" -> listOf(
-                "Выходят сейчас" to { tmdbList("$TMDB/tv/on_the_air?api_key=$k&language=ru-RU", "tv") },
-                "Популярное сегодня" to { tmdbList("$TMDB/trending/tv/day?api_key=$k&language=ru-RU", "tv") },
-                "Любимое зрителями" to { tmdbList("$TMDB/tv/popular?api_key=$k&language=ru-RU", "tv") }
+                "Выходят сейчас" to { tmdbList("$TMDB/tv/on_the_air?api_key=$k&language=${Lang.tmdb}", "tv") },
+                "Популярное сегодня" to { tmdbList("$TMDB/trending/tv/day?api_key=$k&language=${Lang.tmdb}", "tv") },
+                "Любимое зрителями" to { tmdbList("$TMDB/tv/popular?api_key=$k&language=${Lang.tmdb}", "tv") }
             )
             "manga" -> listOf(
                 "Выходит сейчас" to { Shiki.query(true, "status=ongoing&order=popularity", 24) },
@@ -540,7 +540,7 @@ object Api {
     }
 
     private fun wikiBlocking(q: String): List<Item> {
-        val url = "https://ru.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}" +
+        val url = "https://${Lang.wiki}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc(q)}" +
             "&gsrlimit=8&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=800&exintro=1&explaintext=1" +
             "&exlimit=max&exsentences=3&format=json&origin=*"
         val pages = JSONObject(httpCall(url)).optJSONObject("query")?.optJSONObject("pages") ?: return emptyList()
@@ -575,7 +575,7 @@ object Api {
         val mt = parts[1]
         val id = parts[2]
         val o = JSONObject(
-            httpCall("$TMDB/$mt/$id?api_key=${enc(key)}&language=ru-RU&append_to_response=videos,credits&include_video_language=ru,en")
+            httpCall("$TMDB/$mt/$id?api_key=${enc(key)}&language=${Lang.tmdb}&append_to_response=videos,credits&include_video_language=ru,en")
         )
         val ga = o.optJSONArray("genres")
         val genres = if (ga == null) item.genres else

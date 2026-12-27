@@ -92,6 +92,7 @@ object Ui {
 
     fun load(c: Context) {
         ctx = c.applicationContext
+        Lang.load(c.applicationContext)
         ShikiSync.load(c.applicationContext)
         YummySync.load(c.applicationContext)
         val p = c.getSharedPreferences("ui", 0)
@@ -411,8 +412,8 @@ fun CardActions(item: Item) {
     fun open(i: Intent) { try { ctx.startActivity(i) } catch (e: Exception) { } }
     fun web(u: String) = open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u + android.net.Uri.encode(item.title))))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SoftChip("Трейлер", false, { web("https://www.youtube.com/results?search_query=трейлер+") })
-        SoftChip("Кадры", false, { web("https://yandex.ru/images/search?text=") })
+        SoftChip("Трейлер", false, { web("https://www.youtube.com/results?search_query=" + if (Lang.en) "trailer+" else "трейлер+") })
+        SoftChip("Кадры", false, { web(if (Lang.en) "https://www.google.com/search?tbm=isch&q=" else "https://yandex.ru/images/search?text=") })
         SoftChip("Напомнить в календаре", false, {
             open(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
                 .putExtra(CalendarContract.Events.TITLE, "Посмотреть: " + item.title)

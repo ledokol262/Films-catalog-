@@ -96,7 +96,7 @@ object PosterFix {
     // Картинка из статьи русской Википедии; название статьи должно совпадать с тайтлом
     private fun wiki(i: Item): String = try {
         val hint = when (i.type) { "book" -> "книга"; "movie" -> "фильм"; "tv" -> "сериал"; "anime" -> "аниме"; "manga" -> "манга"; else -> "" }
-        val pages = JSONObject(httpCall("https://ru.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=5" +
+        val pages = JSONObject(httpCall("https://${Lang.wiki}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=5" +
             "&prop=pageimages&piprop=thumbnail&pithumbsize=600&pilicense=any&gsrsearch=" + enc(i.title + " " + hint), attempts = 1))
             .getJSONObject("query").getJSONObject("pages")
         val want = normTitle(i.title)
@@ -167,7 +167,7 @@ suspend fun shikiList(nick: String): List<Item> = withContext(Dispatchers.IO) {
             val state = r.optString("status")
             if (state == "dropped") null else Item(
                 id = java.util.UUID.randomUUID().toString(),
-                title = m.jstr("russian").ifBlank { m.jstr("name") },
+                title = m.jstr(Lang.shiki).ifBlank { m.jstr("name") },
                 type = "anime",
                 year = m.jstr("aired_on").take(4).toIntOrNull(),
                 rating = r.optInt("score").takeIf { s -> s > 0 }?.toDouble(),

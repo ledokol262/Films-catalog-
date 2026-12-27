@@ -11,14 +11,16 @@ import android.widget.RemoteViews
 // Виджет «Продолжить просмотр»
 class ContinueWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        Lang.load(context)
         val list = Store.load(context).filter { it.status == "watching" }.sortedByDescending { it.added }.take(4)
         val text = if (list.isEmpty()) "Пока ничего не смотрите"
         else list.joinToString("\n") { i ->
             val name = if (i.title.length > 28) i.title.take(27) + "…" else i.title
-            if (i.type == "movie") name else name + " · серия " + i.progress + (i.episodes?.let { "/$it" } ?: "")
+            if (i.type == "movie") name else name + tr(" · серия ") + i.progress + (i.episodes?.let { "/$it" } ?: "")
         }
         val views = RemoteViews(context.packageName, R.layout.widget_continue)
-        views.setTextViewText(R.id.widget_list, text)
+        views.setTextViewText(R.id.widget_title, tr("Продолжить просмотр"))
+        views.setTextViewText(R.id.widget_list, tr(text))
         views.setOnClickPendingIntent(
             R.id.widget_root,
             PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)

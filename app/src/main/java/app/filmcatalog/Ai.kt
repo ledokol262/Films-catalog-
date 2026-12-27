@@ -10,6 +10,7 @@ data class Cand(val title: String, val type: String, val year: Int?, val ru: Str
 object Ai {
     private fun call(key: String, model: String, parts: JSONArray): String {
         val url = "https://generativelanguage.googleapis.com/v1beta/models/${enc(model.trim())}:generateContent?key=${enc(key.trim())}"
+        if (Lang.en) parts.put(tp("Answer in English: put English titles in the \"ru\" field and write all text in English."))
         val body = JSONObject()
             .put("contents", JSONArray().put(JSONObject().put("parts", parts)))
             .put(

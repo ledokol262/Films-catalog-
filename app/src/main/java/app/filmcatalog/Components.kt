@@ -87,7 +87,8 @@ private val APP_HOSTS = mapOf(
     "youtube.com" to listOf("com.google.android.youtube"), "youtu.be" to listOf("com.google.android.youtube"),
     "vkvideo.ru" to listOf("com.vk.vkvideo", "com.vkontakte.android"), "vk.com" to listOf("com.vk.vkvideo", "com.vkontakte.android"),
     "rutube.ru" to listOf("ru.rutube.app"), "kinopoisk.ru" to listOf("ru.kinopoisk"), "ivi.ru" to listOf("ru.ivi.client"),
-    "okko.tv" to listOf("ru.more.play"), "litres.ru" to listOf("ru.litres.android")
+    "netflix.com" to listOf("com.netflix.mediaclient"), "crunchyroll.com" to listOf("com.crunchyroll.crunchyroid"),
+    "primevideo.com" to listOf("com.amazon.avod.thirdpartyclient"), "okko.tv" to listOf("ru.more.play"), "litres.ru" to listOf("ru.litres.android")
 )
 
 // Сначала пробуем родное приложение сайта, браузер остаётся запасным

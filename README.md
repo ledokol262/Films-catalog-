@@ -2,7 +2,7 @@
 
 Android-приложение для личной коллекции фильмов, сериалов, аниме, манги и книг.
 
-*Personal Android catalog for movies, series, anime, manga and books. The interface is in Russian for now.*
+*Personal Android catalog for movies, series, anime, manga and books. The interface follows the system language: Russian or English. It can also be switched in Settings → Appearance. In English the app offers international services such as Netflix and Crunchyroll.*
 
 ## Возможности
 

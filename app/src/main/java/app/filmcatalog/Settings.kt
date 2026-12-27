@@ -111,6 +111,17 @@ fun SettingsScreen(vm: Vm, act: Actions, onBack: () -> Unit) {
                     ids.forEach { id -> SECTIONS.first { it.id == id }.let { sec -> SectionRow(sec) { page = sec.id } } }
                 }
             }
+            if (page.isEmpty()) {
+                val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" }
+                Column(
+                    Modifier.fillMaxWidth().panel().clickable {
+                        openUrl(ctx, vm.browserPkg, "https://github.com/ledokol262/Films-catalog-/releases")
+                    }.padding(16.dp)
+                ) {
+                    Text("Обновления на GitHub  ›", style = MaterialTheme.typography.titleMedium)
+                    Text("Установлена версия $version. Свежий файл лежит в Releases.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (page == "news") Group("Расписание и уведомления") {
                 Guide(
                     "Уведомления приходят только о тайтлах, которые вы выбрали сами.",
@@ -209,6 +220,13 @@ fun SettingsScreen(vm: Vm, act: Actions, onBack: () -> Unit) {
                 }
             }
 
+            if (page == "look") Group("Язык / Language") {
+                Chips(listOf("auto" to "Auto", "ru" to "Русский", "en" to "English"), Lang.choice, pad = 0.dp) {
+                    Lang.set(ctx, it)
+                    vm.reloadSites()
+                    (ctx as? android.app.Activity)?.recreate()
+                }
+            }
             if (page == "look") UiSettings(vm, "Вид")
             if (page == "feed") UiSettings(vm, "Лента")
             if (page == "bar") UiSettings(vm, "Панель")
@@ -416,7 +434,7 @@ fun SettingsScreen(vm: Vm, act: Actions, onBack: () -> Unit) {
                 }
                 Text("Добавить одним нажатием")
                 Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
+                    (if (Lang.en) intlSites() else listOf(
                         Site("YouTube", "https://www.youtube.com/results?search_query={q}", "video"),
                         Site("VK Видео", "https://vkvideo.ru/?q={q}", "video"),
                         Site("Rutube", "https://rutube.ru/search/?query={q}", "video"),
@@ -424,7 +442,7 @@ fun SettingsScreen(vm: Vm, act: Actions, onBack: () -> Unit) {
                         Site("Okko", "https://okko.tv/search/{q}", "film"),
                         Site("Иви", "https://www.ivi.ru/search/?q={q}", "film"),
                         Site("ЛитРес", "https://www.litres.ru/search/?q={q}", "read")
-                    ).filter { preset -> vm.sites.none { it.name == preset.name } }.forEach { preset ->
+                    )).filter { preset -> vm.sites.none { it.name == preset.name } }.forEach { preset ->
                         SoftChip("＋ " + preset.name, false, { vm.addSite(preset) })
                     }
                 }

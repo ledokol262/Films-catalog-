@@ -68,7 +68,7 @@ private suspend fun loadSeasons(src: String): List<Season> = withContext(Dispatc
             .sortedBy { date(it) }
         val numbered = sorted.filter { it.jstr("kind") == "tv" && it.getString("id").toInt() in chain }.map { it.getString("id") }
         sorted.map { o ->
-            val name = o.jstr("russian").ifBlank { o.jstr("name") }
+            val name = o.jstr(Lang.shiki).ifBlank { o.jstr("name") }
             val n = numbered.indexOf(o.getString("id"))
             Season(
                 if (n >= 0 && numbered.size > 1) "${n + 1} сезон" else name,

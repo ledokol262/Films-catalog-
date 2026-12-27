@@ -61,7 +61,7 @@ fun Root(vm: Vm, act: Actions) {
     LaunchedEffect(vm.message) {
         val m = vm.message
         if (m != null) {
-            snack.showSnackbar(m)
+            snack.showSnackbar(tr(m))
             vm.message = null
         }
     }

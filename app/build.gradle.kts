@@ -11,8 +11,8 @@ android {
         applicationId = "app.filmcatalog"
         minSdk = 26
         targetSdk = 34
-        versionCode = 32
-        versionName = "16.2"
+        versionCode = 34
+        versionName = "17.0"
     }
 
     // Ключ подписи не хранится в репозитории: путь и пароль приходят из секретов сборки

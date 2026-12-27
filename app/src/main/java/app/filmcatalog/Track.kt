@@ -97,6 +97,7 @@ suspend fun loadSchedule(c: Context, items: List<Item>): List<Airing> = withCont
         else Airing(i.id, i.title, 0, day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), i.poster)
     }
     val result = (series + premieres).sortedBy { it.time }
+    History.add(c, result)
     // копия для виджета
     val json = JSONArray()
     result.take(20).forEach { json.put(JSONObject().put("title", it.title).put("ep", it.episode).put("time", it.time)) }
@@ -125,9 +126,11 @@ class AiringReceiver : android.content.BroadcastReceiver() {
         // пользователь мог уже отписаться или выключить уведомления
         if (id !in Follow.read(context) || !context.getSharedPreferences("ui", 0).getBoolean("nEpisodes", false)) return
         val time = intent.getLongExtra("time", 0L)
-        val date = java.text.SimpleDateFormat("d MMMM 'в' HH:mm", java.util.Locale("ru")).format(java.util.Date(time))
+        Lang.load(context)
+        val date = java.text.SimpleDateFormat(tr("d MMMM 'в' HH:mm"), Lang.locale).format(java.util.Date(time))
         val episode = intent.getIntExtra("ep", 0)
         val text = if (episode > 0) "Серия $episode выходит сегодня, $date" else "Премьера сегодня, $date"
+        Lang.load(context)
         notifyNews(context, id.hashCode(), intent.getStringExtra("title") ?: "Новая серия", text)
     }
 }
@@ -140,8 +143,8 @@ fun notifyNews(c: Context, id: Int, title: String, text: String) {
     val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, "news") else android.app.Notification.Builder(c)
     try {
         m.notify(
-            id, b.setSmallIcon(R.drawable.ic_set_play).setContentTitle(title).setContentText(text)
-                .setStyle(android.app.Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build()
+            id, b.setSmallIcon(R.drawable.ic_set_play).setContentTitle(tr(title)).setContentText(tr(text))
+                .setStyle(android.app.Notification.BigTextStyle().bigText(tr(text))).setContentIntent(open).setAutoCancel(true).build()
         )
     } catch (e: Exception) {
     }
@@ -152,7 +155,7 @@ private fun dayTitle(day: java.time.LocalDate): String {
     return when (day) {
         today -> "Сегодня"
         today.plusDays(1) -> "Завтра"
-        else -> day.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale("ru")))
+        else -> day.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", Lang.locale))
             .replaceFirstChar { it.uppercase() }
     }
 }
@@ -162,6 +165,7 @@ fun PlanScreen(vm: Vm, onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     var list by remember { mutableStateOf<List<Airing>?>(null) }
     var picked by remember { mutableStateOf<java.time.LocalDate?>(null) }
+    var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(Follow.ids) { list = loadSchedule(ctx, vm.items.toList()) }
     val zone = java.time.ZoneId.systemDefault()
     fun dayOf(a: Airing) = java.time.Instant.ofEpochMilli(a.time).atZone(zone).toLocalDate()
@@ -171,6 +175,9 @@ fun PlanScreen(vm: Vm, onOpen: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("Расписание", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        PageTabs(listOf("Впереди", "Вышло"), page) { page = it }
+        if (page == 1) HistoryList(vm, list, onOpen)
+        else {
         val all = list
         // неделя: точки показывают, сколько выходит в этот день
         Row(Modifier.fillMaxWidth().panel().padding(6.dp)) {
@@ -183,7 +190,7 @@ fun PlanScreen(vm: Vm, onOpen: (String) -> Unit) {
                         .clickable { picked = if (picked == day) null else day }.padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(day.format(java.time.format.DateTimeFormatter.ofPattern("EE", java.util.Locale("ru"))), style = MaterialTheme.typography.labelSmall)
+                    Text(day.format(java.time.format.DateTimeFormatter.ofPattern("EE", Lang.locale)), style = MaterialTheme.typography.labelSmall)
                     Text(day.dayOfMonth.toString(), fontWeight = FontWeight.Bold)
                     Text(if (count == 0) " " else "•".repeat(count.coerceAtMost(3)), color = cs.primary)
                 }
@@ -206,7 +213,7 @@ fun PlanScreen(vm: Vm, onOpen: (String) -> Unit) {
                             Text(a.title, fontWeight = FontWeight.SemiBold, maxLines = 2)
                             Text(
                                 if (a.episode == 0) "Премьера"
-                                else "Серия ${a.episode} · " + java.text.SimpleDateFormat("HH:mm", java.util.Locale("ru")).format(java.util.Date(a.time)),
+                                else "Серия ${a.episode} · " + java.text.SimpleDateFormat("HH:mm", Lang.locale).format(java.util.Date(a.time)),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -214,24 +221,27 @@ fun PlanScreen(vm: Vm, onOpen: (String) -> Unit) {
                 }
             }
         }
+        }
         Spacer(Modifier.height(110.dp))
     }
 }
 
 class ScheduleWidget : android.appwidget.AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: android.appwidget.AppWidgetManager, ids: IntArray) {
+        Lang.load(context)
         val max = context.getSharedPreferences("ui", 0).getInt("widgetN", 5)
         val a = try {
             JSONArray(context.getSharedPreferences("plan", 0).getString("cache", "[]"))
         } catch (e: Exception) { JSONArray() }
         val lines = (0 until a.length()).map { a.getJSONObject(it) }
             .filter { it.getLong("time") > System.currentTimeMillis() - 86400000L }.take(max).map {
-                val day = java.text.SimpleDateFormat("EE d.MM", java.util.Locale("ru")).format(java.util.Date(it.getLong("time")))
+                val day = java.text.SimpleDateFormat("EE d.MM", Lang.locale).format(java.util.Date(it.getLong("time")))
                 val name = it.getString("title").let { t -> if (t.length > 24) t.take(23) + "…" else t }
                 day + "  " + name + if (it.getInt("ep") > 0) " · " + it.getInt("ep") else ""
             }
         val views = android.widget.RemoteViews(context.packageName, R.layout.widget_schedule)
-        views.setTextViewText(R.id.widget_list, if (lines.isEmpty()) "Откройте вкладку «Расписание»" else lines.joinToString("\n"))
+        views.setTextViewText(R.id.widget_title, tr("Расписание выхода"))
+        views.setTextViewText(R.id.widget_list, if (lines.isEmpty()) tr("Откройте вкладку «Расписание»") else lines.joinToString("\n"))
         views.setOnClickPendingIntent(
             R.id.widget_root,
             PendingIntent.getActivity(context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -312,6 +322,7 @@ fun FollowButton(item: Item) {
 // Фоновая проверка раз в 12 часов: новые серии и продолжения
 class CheckJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
+        Lang.load(applicationContext)
         Thread {
             try { check(applicationContext) } catch (e: Exception) { }
             jobFinished(params, false)

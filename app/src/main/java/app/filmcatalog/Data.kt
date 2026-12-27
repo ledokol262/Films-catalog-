@@ -81,7 +81,7 @@ fun isRu(s: String): Boolean = s.isNotEmpty() && s.count { it in '\u0400'..'\u04
 
 fun countryName(code: String): String {
     if (code.isBlank()) return ""
-    val n = Locale("", code.trim()).getDisplayCountry(Locale("ru"))
+    val n = Locale("", code.trim()).getDisplayCountry(Lang.locale)
     return if (n.isBlank()) code else n
 }
 
@@ -178,7 +178,18 @@ fun parseLinks(s: String): List<Pair<String, String>> = s.lines().mapNotNull { l
 
 fun joinLinks(l: List<Pair<String, String>>): String = l.joinToString("\n") { it.first + "\t" + it.second }
 
-fun defaultSites(): List<Site> = listOf(
+// Мировые сервисы для английской версии
+fun intlSites(): List<Site> = listOf(
+    Site("Netflix", "https://www.netflix.com/search?q={q}", "video"),
+    Site("Crunchyroll", "https://www.crunchyroll.com/search?q={q}", "anime"),
+    Site("Prime Video", "https://www.primevideo.com/search/?phrase={q}", "video"),
+    Site("HIDIVE", "https://www.hidive.com/search?q={q}", "anime"),
+    Site("YouTube", "https://www.youtube.com/results?search_query={q}", "video"),
+    Site("JustWatch", "https://www.justwatch.com/us/search?q={q}", "video"),
+    Site("Goodreads", "https://www.goodreads.com/search?q={q}", "read")
+)
+
+fun defaultSites(): List<Site> = if (Lang.en) intlSites() else listOf(
     Site("AnimeGO", "https://www.google.com/search?q=site:animego.me+{q}", "anime"),
     Site("YummyAnime", "https://www.google.com/search?q=site:old.yummy-ani.me+{q}", "anime"),
     Site("Lordfilm", "https://www.google.com/search?q={q}+lordfilm+%D1%81%D0%BC%D0%BE%D1%82%D1%80%D0%B5%D1%82%D1%8C+%D0%BE%D0%BD%D0%BB%D0%B0%D0%B9%D0%BD", "film"),

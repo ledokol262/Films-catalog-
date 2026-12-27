@@ -135,6 +135,17 @@ class Vm(app: Application) : AndroidViewModel(app) {
     }
 
     private fun loadSites(): List<Site> {
+        Lang.load(ctx)
+        if (Lang.en) {
+            val saved = prefs.getString("sites_en", null) ?: return defaultSites().toMutableList()
+            return try {
+                val a = JSONArray(saved)
+                (0 until a.length()).map {
+                    val o = a.getJSONObject(it)
+                    Site(o.getString("n"), o.getString("u"), o.optString("k", "video"))
+                }.toMutableList()
+            } catch (e: Exception) { defaultSites().toMutableList() }
+        }
         val list: MutableList<Site> = try {
             val s = prefs.getString("sites", null)
             if (s == null) defaultSites().toMutableList() else {
@@ -175,10 +186,16 @@ class Vm(app: Application) : AndroidViewModel(app) {
         return list
     }
 
+    fun reloadSites() {
+        val fresh = loadSites()
+        sites.clear()
+        sites.addAll(fresh)
+    }
+
     private fun saveSites() {
         val a = JSONArray()
         sites.forEach { a.put(JSONObject().put("n", it.name).put("u", it.url).put("k", it.kind)) }
-        prefs.edit().putString("sites", a.toString()).apply()
+        prefs.edit().putString(if (Lang.en) "sites_en" else "sites", a.toString()).apply()
     }
 
     // Добавляет сайт: сама ищет адрес поиска, иначе ищет через Google
@@ -846,7 +863,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     private suspend fun translateOverview(id: String) {
         val cur = items.firstOrNull { it.id == id } ?: return
         val o = cur.overview
-        if (o.length < 20 || isRu(o)) return
+        if (Lang.en || o.length < 20 || isRu(o)) return
         var ru = ""
         if (aiKey.isNotBlank()) {
             ru = try {
