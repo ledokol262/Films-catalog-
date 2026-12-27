@@ -193,12 +193,12 @@ fun Modifier.panel(shape: Shape? = null): Modifier {
     if (d.id == "material") return this.clip(sh).background(cs.surfaceVariant.copy(alpha = 0.75f))
     if (d.id == "oneui" || g == 0) return this.clip(sh).background(cs.surface)
     val dark = cs.background.luminance() < 0.5f
-    val a = if (dark) 0.04f + 0.035f * g else 0.40f + 0.12f * g
+    val a = ((if (dark) 0.04f + 0.035f * g else 0.40f + 0.12f * g) * Ui.tint).coerceIn(0.02f, 0.9f)
     val top = Color.White.copy(alpha = (a + if (dark) 0.05f else 0.12f).coerceAtMost(0.95f))
     val bottom = Color.White.copy(alpha = a)
     val edge = Brush.linearGradient(
         listOf(
-            Color.White.copy(alpha = if (dark) 0.32f else 0.95f),
+            Color.White.copy(alpha = ((if (dark) 0.32f else 0.95f) * Ui.shine).coerceIn(0f, 1f)),
             Color.White.copy(alpha = if (dark) 0.05f else 0.35f)
         )
     )

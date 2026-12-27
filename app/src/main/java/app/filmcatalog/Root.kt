@@ -36,6 +36,8 @@ fun Root(vm: Vm, act: Actions) {
     val bar = remember { BarScroll() }
     val barScope = rememberCoroutineScope()
     LaunchedEffect(Unit) { YummySync.pull(vm, false) }
+    val cardsContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(vm.busy == 0) { Localize.run(vm, cardsContext.applicationContext) }
 
     // состояния прокрутки живут здесь, поэтому не сбрасываются при смене вкладок
     val gridState: LazyGridState = rememberLazyGridState()
@@ -103,7 +105,7 @@ fun Root(vm: Vm, act: Actions) {
                             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().backdropSource(glassSource)) {
                                 DetailScreen(vm, k.substring(2), onOpen = { open(it) }) { back() }
                             }
-                            if (Ui.detailBar) androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.BottomEnd)) {
+                            if (Ui.detailBar) androidx.compose.foundation.layout.Box(Modifier.align(if (Ui.leftHand) androidx.compose.ui.Alignment.BottomStart else androidx.compose.ui.Alignment.BottomEnd)) {
                                 DetailDock(vm, k.substring(2), glassSource)
                             }
                         }
@@ -112,12 +114,17 @@ fun Root(vm: Vm, act: Actions) {
                         else -> Scaffold(
                             containerColor = Color.Transparent,
                             floatingActionButton = {
+                                androidx.compose.foundation.layout.Box(
+                                    if (Ui.leftHand) Modifier.fillMaxWidth().padding(start = 32.dp) else Modifier,
+                                    contentAlignment = androidx.compose.ui.Alignment.CenterStart
+                                ) {
                                 androidx.compose.animation.AnimatedVisibility(
                                     Ui.fab && tab == "catalog" && !gridState.isScrollInProgress,
                                     enter = scaleIn(initialScale = 0.6f) + fadeIn(), exit = scaleOut(targetScale = 0.6f) + fadeOut()
                                 ) {
                                     if (vm.design == "material") ExtendedFloatingActionButton(onClick = { vm.showAdd = true }) { Text("＋ Добавить") }
                                     else GlassAdd { vm.showAdd = true }
+                                }
                                 }
                             },
                             bottomBar = {

@@ -40,7 +40,7 @@ fun vibrate(c: Context, ms: Long = 18) {
     try {
         @Suppress("DEPRECATION")
         val v = c.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot((ms * Ui.vibe).toLong().coerceAtLeast(1L), VibrationEffect.DEFAULT_AMPLITUDE))
         else @Suppress("DEPRECATION") v.vibrate(ms)
     } catch (e: Exception) {
     }

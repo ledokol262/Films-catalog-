@@ -104,7 +104,7 @@ object YummySync {
         for (r in remote) {
             val want = normTitle(r.title)
             val mine = vm.items.firstOrNull {
-                it.type == "anime" && normTitle(it.title) == want && (it.year == null || r.year == null || it.year == r.year)
+                it.type == "anime" && (normTitle(it.title) == want || normTitle(Localize.russianTitle(vm.getApplication<android.app.Application>(), it.id)) == want) && (it.year == null || r.year == null || it.year == r.year)
             }
             val total = if (r.total > 0) r.total else mine?.episodes ?: 0
             val finished = r.list == 2 || (total > 0 && r.seen >= total)

@@ -31,7 +31,14 @@ fun openYummy(ctx: Context, pkg: String, title: String) {
     }
 }
 
-class Season(val label: String, val item: Item)
+class Season(val label: String, val item: Item, val number: Int = 0)
+
+// Прогресс сезонов, которые не заведены отдельными карточками
+private fun seasonProgress(c: Context, src: String) = c.getSharedPreferences("seasons", 0).getInt(src, 0)
+
+private fun saveSeason(c: Context, src: String, value: Int) {
+    c.getSharedPreferences("seasons", 0).edit().putInt(src, value).apply()
+}
 
 private val seasonCache = HashMap<String, List<Season>>()
 
@@ -78,7 +85,8 @@ private suspend fun loadSeasons(src: String): List<Season> = withContext(Dispatc
                     poster = o.optJSONObject("poster")?.jstr("mainUrl") ?: "",
                     src = "shiki:anime:" + o.getString("id"),
                     episodes = o.optInt("episodes").takeIf { it > 0 }, alt = o.jstr("name")
-                )
+                ),
+                if (n >= 0 && numbered.size > 1) n + 1 else 0
             )
         }
     } catch (e: Exception) { emptyList() }
@@ -103,7 +111,11 @@ fun SeasonSwitcher(vm: Vm, current: Item, onOpen: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().panel().animateContentSize().padding(8.dp)) {
         Text("Сезоны и истории", Modifier.padding(6.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        val shown = if (all) list else list.take(5)
+        val chain = list.filter { it.number > 0 }
+        val rest = list.filter { it.number == 0 }
+        if (chain.isNotEmpty()) SeasonTabs(vm, current, chain, onOpen) { preview = it }
+        if (chain.isNotEmpty() && rest.isNotEmpty()) Text("Связанные истории", Modifier.padding(6.dp), fontWeight = FontWeight.SemiBold)
+        val shown = if (all) rest else rest.take(4)
         shown.forEach { s ->
             val season = s.item
             val here = season.src == current.src
@@ -141,6 +153,53 @@ fun SeasonSwitcher(vm: Vm, current: Item, onOpen: (String) -> Unit) {
                 }
             }
         }
-        if (list.size > 5) TextButton(onClick = { all = !all }) { Text(if (all) "Свернуть" else "Показать все (${list.size})") }
+        if (rest.size > 4) TextButton(onClick = { all = !all }) { Text(if (all) "Свернуть" else "Показать все (${rest.size})") }
+    }
+}
+
+// Все сезоны по порядку переключаются внутри одной карточки
+@Composable
+private fun SeasonTabs(vm: Vm, current: Item, chain: List<Season>, onOpen: (String) -> Unit, onDetails: (Item) -> Unit) {
+    val ctx = LocalContext.current
+    var picked by remember(current.src) { mutableStateOf(current.src) }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        chain.forEach { s -> SoftChip("Сезон ${s.number}", picked == s.item.src, { picked = s.item.src }) }
+    }
+    val season = chain.firstOrNull { it.item.src == picked }?.item ?: chain.first().item
+    // для открытого сезона всё управление уже есть выше, не повторяем его
+    if (season.src == current.src) return
+    val known = vm.items.firstOrNull { it.src == season.src }
+    var local by remember(season.src) { mutableStateOf(seasonProgress(ctx, season.src)) }
+    val seen = known?.progress ?: local
+    val total = season.episodes ?: known?.episodes ?: 0
+    fun change(value: Int) {
+        val next = if (total > 0) value.coerceIn(0, total) else value.coerceAtLeast(0)
+        local = next
+        saveSeason(ctx, season.src, next)
+        if (known != null) vm.update(
+            known.copy(progress = next, status = if (total > 0 && next >= total) "done" else if (next > 0) "watching" else known.status)
+        )
+    }
+    Column(Modifier.fillMaxWidth().padding(6.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(season.title, fontWeight = FontWeight.Bold)
+        Text(
+            listOfNotNull(season.year?.toString(), season.episodes?.let { "$it эп." }).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (total > 0) "Серия $seen из $total" else "Серия $seen", Modifier.weight(1f))
+            TextButton(enabled = seen > 0, onClick = { change(seen - 1) }) { Text("−") }
+            TextButton(enabled = total == 0 || seen < total, onClick = { change(seen + 1) }) { Text("+") }
+            if (total > 0) TextButton(enabled = seen < total, onClick = { change(total) }) { Text("✓") }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            vm.sites.filter { siteMatches(it, "anime") }.sortedByDescending { it.name == Ui.defaults["anime"] }.forEach { site ->
+                SoftChip("▶ " + site.name, false, { openUrl(ctx, vm.browserPkg, vm.siteUrl(site, season)) })
+            }
+        }
+        if (season.src != current.src) {
+            if (known != null) OutlinedButton(onClick = { onOpen(known.id) }) { Text("Открыть карточку") }
+            else TextButton(onClick = { onDetails(season) }) { Text("Подробнее") }
+        }
     }
 }

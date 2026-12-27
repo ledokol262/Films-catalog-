@@ -56,6 +56,10 @@ object Ui {
     var sessions by mutableStateOf(true)
     var mangaDay by mutableStateOf(0)
     var widgetN by mutableStateOf(5)
+    var tint by mutableStateOf(1f)
+    var shine by mutableStateOf(1f)
+    var vibe by mutableStateOf(1f)
+    var leftHand by mutableStateOf(false)
     var autoPull by mutableStateOf(true)
     var addRemote by mutableStateOf(true)
     var schedule by mutableStateOf(false)
@@ -103,6 +107,8 @@ object Ui {
         autoHide = p.getBoolean("hide2", false)
         sessions = p.getBoolean("sessions", true); mangaDay = p.getInt("mangaDay", 0); widgetN = p.getInt("widgetN", 5)
         Sessions.load(c.applicationContext)
+        tint = p.getFloat("tint", 1f); shine = p.getFloat("shine", 1f); vibe = p.getFloat("vibe", 1f)
+        leftHand = p.getBoolean("leftHand", false)
         autoPull = p.getBoolean("autoPull", true); addRemote = p.getBoolean("addRemote", true)
         schedule = p.getBoolean("schedule", false); nEpisodes = p.getBoolean("nEpisodes", false); nSeasons = p.getBoolean("nSeasons", false)
         CheckJob.schedule(c.applicationContext)
@@ -130,6 +136,7 @@ object Ui {
     fun save() {
         ctx?.getSharedPreferences("ui", 0)?.edit()?.apply {
             putBoolean("sessions", sessions); putInt("mangaDay", mangaDay); putInt("widgetN", widgetN)
+            putFloat("tint", tint); putFloat("shine", shine); putFloat("vibe", vibe); putBoolean("leftHand", leftHand)
             putBoolean("autoPull", autoPull); putBoolean("addRemote", addRemote); putBoolean("schedule", schedule)
             putBoolean("nEpisodes", nEpisodes); putBoolean("nSeasons", nSeasons)
             putBoolean("fab", fab); putBoolean("quick", quickWatch); putBoolean("seasons", seasons)
@@ -313,6 +320,10 @@ fun UiSettings(vm: Vm, page: String) {
             Slider(Ui.quality, { Ui.quality = it }, valueRange = 0.6f..1.4f, steps = 3, onValueChangeFinished = { Ui.save() })
             Text("Скругление обложек")
             Slider(Ui.corner, { Ui.corner = it }, valueRange = 4f..32f, onValueChangeFinished = { Ui.save() })
+            Text("Прозрачность стекла")
+            Slider(Ui.tint, { Ui.tint = it }, valueRange = 0.4f..1.8f, onValueChangeFinished = { Ui.save() })
+            Text("Блики на стекле")
+            Slider(Ui.shine, { Ui.shine = it }, valueRange = 0f..1.6f, onValueChangeFinished = { Ui.save() })
             Text("Размытие стекла")
             Slider(Ui.blur, { Ui.blur = it }, valueRange = 4f..80f, onValueChangeFinished = { Ui.save() })
         val ctx = LocalContext.current
@@ -344,6 +355,10 @@ fun UiSettings(vm: Vm, page: String) {
             Toggle("Подписи", Ui.labels) { Ui.labels = it; Ui.save() }
             Toggle("Вибрация", Ui.haptic) { Ui.haptic = it; Ui.save() }
             Toggle("Прятать при прокрутке", Ui.autoHide) { Ui.autoHide = it; Ui.save() }
+            Toggle("Управление левой рукой", Ui.leftHand) { Ui.leftHand = it; Ui.save() }
+            Text("Сила вибрации")
+            val vibeContext = LocalContext.current
+            Slider(Ui.vibe, { Ui.vibe = it }, valueRange = 0.4f..2.5f, onValueChangeFinished = { Ui.save(); vibrate(vibeContext, 20) })
             Text("Высота панели")
             Slider(Ui.barH, { Ui.barH = it }, valueRange = 50f..72f, onValueChangeFinished = { Ui.save() })
             Text("Вкладки")

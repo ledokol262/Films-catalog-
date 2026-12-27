@@ -43,7 +43,9 @@ private val cyrillic = Regex("[А-Яа-яЁё]")
 // Строки с подстановками: {} превращается в группу
 private val patterns: List<Pair<Regex, String>> by lazy {
     val list = ArrayList<Pair<String, String>>()
-    EN.forEach { (k, v) ->
+    EN.forEach { (key, value) ->
+        val k = key.replace(Regex("%\\.?\\d*[fd]%?"), "{}")
+        val v = value.replace(Regex("%\\.?\\d*[fd]%?"), "{}")
         when {
             k == "{} {} из {}" -> {}
             k.contains("{}") && k != "{q}" -> list.add(k to v)
@@ -57,12 +59,16 @@ private val patterns: List<Pair<Regex, String>> by lazy {
     }
 }
 
+private val numbered = Regex("^(\\d+)\\. (.+)$", RegexOption.DOT_MATCHES_ALL)
 private val counted = Regex("^(\\S+) (\\d+) из (\\d+)$")
 
 fun tr(s: String): String {
     if (!Lang.en || !cyrillic.containsMatchIn(s)) return s
     EN[s]?.let { return it }
-    if (s.length > 250) return s
+    numbered.find(s)?.let { m -> return m.groupValues[1] + ". " + tr(m.groupValues[2]) }
+    val items = s.split(", ")
+    if (items.size > 1 && items.all { it in EN }) return items.joinToString(", ") { EN.getValue(it) }
+    if (s.length > 300) return s
     counted.find(s)?.let { m -> return tr(m.groupValues[1]) + " " + m.groupValues[2] + " of " + m.groupValues[3] }
     if (s.contains(" · ")) return s.split(" · ").joinToString(" · ") { tr(it) }
     for ((regex, value) in patterns) {

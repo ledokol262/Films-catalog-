@@ -67,11 +67,11 @@ fun Modifier.liquidGlass(b: Backdrop, shape: Shape): Modifier = composed {
             }
         }
         // оттенок, блик сверху и светлая кромка
-        .background(cs.surface.copy(alpha = if (!real) 0.92f else if (dark) 0.45f else 0.38f))
-        .background(Brush.verticalGradient(0f to Color.White.copy(alpha = if (dark) 0.14f else 0.55f), 0.5f to Color.Transparent))
+        .background(cs.surface.copy(alpha = if (!real) 0.92f else ((if (dark) 0.45f else 0.38f) * Ui.tint).coerceIn(0.08f, 0.92f)))
+        .background(Brush.verticalGradient(0f to Color.White.copy(alpha = ((if (dark) 0.14f else 0.55f) * Ui.shine).coerceIn(0f, 1f)), 0.5f to Color.Transparent))
         .border(
             1.2.dp,
-            Brush.linearGradient(listOf(Color.White.copy(alpha = if (dark) 0.55f else 1f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) 0.30f else 0.8f))),
+            Brush.linearGradient(listOf(Color.White.copy(alpha = ((if (dark) 0.55f else 1f) * Ui.shine).coerceIn(0f, 1f)), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) 0.30f else 0.8f))),
             shape
         )
 }
